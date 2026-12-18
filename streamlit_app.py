@@ -51,15 +51,27 @@ elif prompt := st.chat_input("Ask about Fer Factor..."):
     ]
 
     with st.chat_message("assistant"):
-        with st.spinner("Thinking..."):
-            result = app.invoke({"messages": lc_messages})
-            last_msg = result["messages"][-1]
-            reply = last_msg.text if hasattr(last_msg, "text") else last_msg.content
-            if isinstance(reply, list):
-                reply = "".join(
-                    part.get("text", "") if isinstance(part, dict) else str(part)
-                    for part in reply
-                )
-            st.markdown(reply)
+        reply = ""
+        with st.status("Thinking...", expanded=True) as status:
+            for event in app.stream({"messages": lc_messages}, stream_mode="updates"):
+                for node_name, node_output in event.items():
+                    last_msg = node_output["messages"][-1]
+                    if node_name == "our_agent":
+                        if getattr(last_msg, "tool_calls", None):
+                            for tc in last_msg.tool_calls:
+                                query = tc.get("args", {}).get("query", "")
+                                st.write(f"🔍 Searching knowledge base: `{query}`")
+                        else:
+                            reply = last_msg.text if hasattr(last_msg, "text") else last_msg.content
+                            if isinstance(reply, list):
+                                reply = "".join(
+                                    part.get("text", "") if isinstance(part, dict) else str(part)
+                                    for part in reply
+                                )
+                    elif node_name == "tool_node":
+                        st.write("📄 Retrieved relevant chunks.")
+            status.update(label="Done", state="complete", expanded=False)
+
+        st.markdown(reply)
 
     st.session_state.messages.append({"role": "assistant", "content": reply})
