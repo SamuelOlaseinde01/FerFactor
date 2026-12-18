@@ -16,8 +16,6 @@ from langchain_community.document_transformers import Html2TextTransformer
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 import requests
 
-
-
 load_dotenv()
 
 class AgentState(TypedDict):
@@ -26,10 +24,8 @@ class AgentState(TypedDict):
     
 embeddings = GoogleGenerativeAIEmbeddings(
     model="models/gemini-embedding-001",
-    api_key=os.getenv("GOOGLE_API_KEY"),  # Note: parameter is google_api_key (or omit if GOOGLE_API_KEY is in env)
     request_options={"retry": {"maximum": 60.0}}
 )
-
 
 db_location = os.path.join(os.path.dirname(__file__), "knowledge_base")
 
@@ -86,7 +82,7 @@ def retriever_tool(query: str) -> str:
 
 tools = [retriever_tool]
 
-model = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", api_key=os.getenv("GOOGLE_API_KEY")).bind_tools(tools)
+model = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite").bind_tools(tools)
 
 def our_agent(state: AgentState) -> AgentState:
     system_prompt = """
